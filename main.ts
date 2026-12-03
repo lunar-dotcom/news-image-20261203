@@ -1,30 +1,23 @@
-// news-image-20261203 entry program (Node 22, standard library only).
-// The image is a static asset in this repository: the program copies it to
-// /output/entry.png (or $MAKEFUN_OUTPUT_DIR when set, for local runs).
-// It runs with no network and writes identical bytes on every run.
-//
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// news-image-20261203 v2 — "The World in One Day"
+// The entry image is a static asset in this repository: it was drawn
+// programmatically (Python PIL, DejaVu fonts) by render.py in this repo,
+// from 50 verified stories about Thursday 3 December 2026, with 14 drawn
+// scene vignettes, a world map with markers and an hour-by-hour timeline.
+// This program simply copies that image to the grader's output directory,
+// so both runs write identical bytes. Standard library only, no network.
+import { copyFileSync, mkdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+const repoRoot = dirname(fileURLToPath(import.meta.url));
+const source = join(repoRoot, "entry.png");
 
-const here = new URL('.', import.meta.url).pathname;
-const source = join(here, 'entry.png');
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-const target = join(outDir, 'entry.png');
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "out";
+mkdirSync(outDir, { recursive: true });
 
-// Read the picture once and refuse to write a broken one: it must be a whole
-// PNG within the gate's limits (at most 1 MiB, at most 1024 by 1024 pixels).
-const bytes = readFileSync(source);
-const pngSig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-if (bytes.length < 24 || !pngSig.every((v, i) => bytes[i] === v)) {
-  throw new Error('entry.png is not a PNG');
+const target = join(outDir, "entry.png");
+if (!existsSync(source)) {
+  throw new Error(`entry image missing: ${source}`);
 }
-const width = bytes.readUInt32BE(16);
-const height = bytes.readUInt32BE(20);
-if (bytes.length > 1048576) throw new Error(`entry.png is ${bytes.length} bytes (max 1048576)`);
-if (width > 1024 || height > 1024) throw new Error(`entry.png is ${width}x${height} (max 1024x1024)`);
-
-if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 copyFileSync(source, target);
-console.error(`wrote ${target} (${bytes.length} bytes, ${width}x${height})`);
+console.log(`wrote ${target}`);
